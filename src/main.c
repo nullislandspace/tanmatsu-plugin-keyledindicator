@@ -34,7 +34,7 @@ static int status_widget_callback(pax_buf_t* buffer, int x_right, int y, int hei
 static const plugin_info_t plugin_info = {
     .name = "Key LED Indicator",
     .slug = "at.cavac.key-led-indicator",
-    .version = "1.1.0",
+    .version = "3.0.0",
     .author = "Rene Schickbauer",
     .description = "Blinks LED on keypress",
     .api_version = TANMATSU_PLUGIN_API_VERSION,
@@ -48,11 +48,19 @@ static const plugin_info_t* get_info(void) {
 }
 
 // Input hook callback - called for every input event
-static bool input_hook_callback(plugin_input_event_t* event, void* user_data) {
+static bool input_hook_callback(asp_input_event_t* event, void* user_data) {
     (void)user_data;
 
-    // Only react to key press events (state == true), not releases
-    if (event->state) {
+    // Only react to key presses, not releases. A scancode release carries
+    // ASP_INPUT_SCANCODE_RELEASE_MODIFIER in the scancode itself.
+    bool pressed = false;
+    if (event->type == ASP_INPUT_EVENT_TYPE_NAVIGATION) {
+        pressed = event->args_navigation.state;
+    } else if (event->type == ASP_INPUT_EVENT_TYPE_SCANCODE) {
+        pressed = (event->args_scancode.scancode & ASP_INPUT_SCANCODE_RELEASE_MODIFIER) == 0;
+    }
+
+    if (pressed) {
         // Turn on LED white
         asp_led_set_pixel_rgb(KEY_LED_INDEX, 255, 255, 255);
         asp_led_send();
@@ -151,7 +159,6 @@ static const plugin_entry_t entry = {
     .menu_render = NULL,
     .menu_select = NULL,
     .service_run = plugin_service_run,
-    .hook_event = NULL,
 };
 
 // Register this plugin with the host
